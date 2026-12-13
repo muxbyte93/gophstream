@@ -30,7 +30,7 @@ func (o *Options) ParseFlags() {
 	regStringVar(&o.flagConcurrency, "c", getEnvOrDefault("CONCURRENCY", "5"), "Concurrency")
 	regStringVar(&o.flagDataBaseDSN, "d", getEnvOrDefault("DATABASE_URI", ""), "")
 	regStringVar(&o.flagTaskExecutionInterval, "i", getEnvOrDefault("TASK_EXECUTION_INTERVAL", "3000"), "Task execution interval in milliseconds")
-	regStringVar(&o.flagJWTSigningKey, "j", getEnvOrDefault("JWT_SIGNING_KEY", "test_key"), "jwt signing key")
+	regStringVar(&o.flagJWTSigningKey, "j", getEnvOrDefault("JWT_SIGNING_KEY", ""), "jwt signing key")
 	regStringVar(&o.flagLogLevel, "l", getEnvOrDefault("LOG_LEVEL", "debug"), "log level")
 	regStringVar(&o.flagUserUpdateInterval, "u", getEnvOrDefault("USER_UPDATE_INTERVAL", "5m"), "user update interval")
 	regStringVar(&o.flagDefaultEndTime, "e", getEnvOrDefault("DEFAULT_END_TIME", "19:00"), "default end time")
@@ -38,6 +38,9 @@ func (o *Options) ParseFlags() {
 
 	// parse the arguments passed to the server into registered variables
 	flag.Parse()
+	if o.flagDataBaseDSN == "" {
+		log.Fatal("DATABASE_URI or -d is required")
+	}
 }
 
 func (o *Options) RunAddr() string {
@@ -97,7 +100,10 @@ func loadEnvFile() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	envPath := filepath.Join(cwd, "..", "..", ".env")
+	envPath := filepath.Join(cwd, ".env")
+	if _, err := os.Stat(envPath); os.IsNotExist(err) {
+		envPath = filepath.Join(cwd, "..", "..", ".env")
+	}
 
 	// Load environment variables from the .env file
 	err = godotenv.Load(envPath)
