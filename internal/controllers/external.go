@@ -10,7 +10,7 @@ import (
 
 // KafkaProducer interface for Kafka operations
 type KafkaProducer interface {
-	SendMessage(topic string, message []byte) error
+	SendMessage(ctx context.Context, topic string, message []byte) error
 }
 
 type ExtController struct {
@@ -39,7 +39,7 @@ func (c *ExtController) SendMessageToKafka(message models.Message) (int, error) 
 	}
 
 	// Send the message to Kafka
-	if err := c.kafka.SendMessage("message_topic", messageData); err != nil {
+	if err := c.kafka.SendMessage(c.ctx, "message_topic", messageData); err != nil {
 		c.log.Info("error sending message to Kafka: ", zap.Error(err))
 		return 0, err
 	}

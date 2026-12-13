@@ -21,8 +21,9 @@ type Log interface {
 }
 
 type BDKeeper struct {
-	pool *pgxpool.Pool
-	log  Log
+	pool               *pgxpool.Pool
+	log                Log
+	userUpdateInterval func() string
 }
 
 func NewBDKeeper(dsn func() string, log Log, userUpdateInterval func() string) *BDKeeper {

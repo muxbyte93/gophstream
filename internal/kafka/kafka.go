@@ -4,11 +4,12 @@ import (
 	"context"
 
 	"github.com/segmentio/kafka-go"
+	"go.uber.org/zap"
 )
 
 type Log interface {
-	Info(msg string, keysAndValues ...interface{})
-	Error(msg string, err error, keysAndValues ...interface{})
+	Info(msg string, fields ...zap.Field)
+	Error(msg string, fields ...zap.Field)
 }
 
 type KafkaProducerImpl struct {
@@ -20,18 +21,17 @@ func NewKafkaProducer(ctx context.Context, brokers []string, topic string, log L
 	kp := &KafkaProducerImpl{
 		writer: &kafka.Writer{
 			Addr:     kafka.TCP(brokers...),
-			Topic:    topic,
 			Balancer: &kafka.LeastBytes{},
 		},
 		log: log,
 	}
 
-	kp.log.Info("Kafka producer created", "topic", topic, "brokers", brokers)
+	kp.log.Info("Kafka producer created", zap.String("topic", topic), zap.Strings("brokers", brokers))
 	return kp
 }
 
 func (kp *KafkaProducerImpl) SendMessage(ctx context.Context, topic string, message []byte) error {
-	kp.log.Info("Sending message", "topic", topic, "message", string(message))
+	kp.log.Info("Sending message", zap.String("topic", topic), zap.Int("bytes", len(message)))
 
 	err := kp.writer.WriteMessages(ctx,
 		kafka.Message{
@@ -41,10 +41,10 @@ func (kp *KafkaProducerImpl) SendMessage(ctx context.Context, topic string, mess
 	)
 
 	if err != nil {
-		kp.log.Error("Failed to send message", err, "topic", topic, "message", string(message))
+		kp.log.Error("Failed to send message", zap.Error(err), zap.String("topic", topic), zap.Int("bytes", len(message)))
 		return err
 	}
 
-	kp.log.Info("Message sent successfully", "topic", topic, "message", string(message))
+	kp.log.Info("Message sent successfully", zap.String("topic", topic), zap.Int("bytes", len(message)))
 	return nil
 }
